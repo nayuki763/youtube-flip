@@ -10,6 +10,7 @@ let mirrorRequested = false;
 let currentSourceType = 'youtube';
 let countInTimer = null;
 let countInPending = false;
+let playRequestPending = false;
 let countInToken = 0;
 let audioContext = null;
 let activeClickNodes = [];
@@ -482,6 +483,7 @@ unloadBtn.addEventListener('click', destroyPlayer);
 function cancelCountIn() {
   countInToken++;
   countInPending = false;
+  playRequestPending = false;
   if (countInTimer !== null) { clearTimeout(countInTimer); countInTimer = null; }
   activeClickNodes.forEach(node => {
     try {
@@ -503,8 +505,12 @@ function playWoodClick(context, when) {
   gain.gain.exponentialRampToValueAtTime(0.42, when + 0.002);
   gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.065);
   osc.connect(gain); gain.connect(context.destination);
+  const node = { osc, gain, context };
+  osc.onended = () => {
+    activeClickNodes = activeClickNodes.filter(active => active.osc !== osc);
+  };
   osc.start(when); osc.stop(when + 0.07);
-  activeClickNodes.push({ osc, gain, context });
+  activeClickNodes.push(node);
 }
 
 async function playWithCountIn() {
@@ -512,6 +518,7 @@ async function playWithCountIn() {
   cancelCountIn();
   stopReverseIfOn();
   if (!clickEnabled.checked) {
+    playRequestPending = true;
     player.playVideo();
     playPauseBtn.textContent = '⏸ 停止';
     return;
@@ -533,7 +540,7 @@ async function playWithCountIn() {
       countInTimer = null;
       countInPending = false;
       if (token !== countInToken || !player) return;
-      activeClickNodes = [];
+      playRequestPending = true;
       player.playVideo();
       playPauseBtn.textContent = '⏸ 停止';
     }, (beat * 2 + delay + 0.04) * 1000);
@@ -541,6 +548,7 @@ async function playWithCountIn() {
     console.warn('クリック音を再生できませんでした:', e);
     if (token === countInToken && player) {
       countInPending = false;
+      playRequestPending = true;
       player.playVideo();
       playPauseBtn.textContent = '⏸ 停止';
     }
@@ -609,7 +617,7 @@ function createXEmbed(url) {
       }
     });
   sourceNotice.hidden = false;
-  sourceNotice.textContent = 'Xの公式埋め込みで表示しています。再生・停止、逆再生、速度変更、シーク、区間ループは埋め込み側の制約により本アプリから操作できません。動画内の再生ボタンを使用してください。左右反転は利用できます。';
+  sourceNotice.textContent = 'Xの公式埋め込みで表示しています。再生・停止、逆再生、速度変更、シーク、通常ループ、区間ループ、クリック音は埋め込み側の制約により本アプリから操作できません。動画内の再生ボタンを使用してください。左右反転は利用できます。';
 }
 
 function updateSourceControls() {
@@ -626,7 +634,7 @@ function updateSourceControls() {
 function togglePlayPause() {
   if (currentSourceType === 'x' || !player) return;
   const state = player.getPlayerState ? player.getPlayerState() : -1;
-  if (state === 1 || state === 3 || countInPending) {
+  if (state === 1 || state === 3 || countInPending || playRequestPending) {
     cancelCountIn();
     try { player.pauseVideo(); } catch (e) { }
     playPauseBtn.textContent = '▶ 再生';
@@ -840,6 +848,9 @@ clearAB.addEventListener('click', () => {
 // ========== プレーヤー状態変更 ==========
 
 function onPlayerStateChange(e) {
+  if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) {
+    playRequestPending = false;
+  }
   // 動画終了時の通常ループ処理
   if (e.data === YT.PlayerState.ENDED) {
     cancelCountIn();
