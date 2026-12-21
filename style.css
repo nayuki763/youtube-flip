@@ -1213,3 +1213,26 @@ button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-all
     font-size: .9rem;
   }
 }
+
+
+/* Click sound toggle only: place its checkbox after the ON label. */
+@media (max-width: 430px) {
+  .click-controls > label.click-toggle-label {
+    display: inline-flex;
+    grid-template-columns: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .click-controls > label.click-toggle-label #clickEnabled {
+    order: 2;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    flex: 0 0 22px;
+  }
+}
