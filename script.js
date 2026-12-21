@@ -791,7 +791,10 @@ setAB.addEventListener('click', () => {
   abLoopActive = true;
   updateAbLoopVisualState();
   if (player && typeof player.seekTo === 'function') {
-    try { player.seekTo(A, true); } catch (e) { }
+    try {
+      player.pauseVideo();
+      player.seekTo(A, true);
+    } catch (e) { }
     playWithCountIn();
   }
 });
