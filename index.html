@@ -21,7 +21,7 @@
     <section class="load-section">
       <label for="urlInput">動画リンク/ID</label>
       <div class="url-input-wrap">
-        <input id="urlInput" type="text" placeholder="https://www.youtube.com/watch?v=VIDEO_ID など" />
+        <input id="urlInput" type="text" placeholder="YouTube / X の動画投稿URL" />
         <button id="urlClearBtn" class="url-clear-btn" type="button" aria-label="URLをクリア">×</button>
         <div id="historySuggestions" class="history-suggestions"></div>
       </div>
@@ -75,6 +75,16 @@
       <button id="clearAB">区間ループ解除</button>
     </div>
 
+    <!-- クリック音（カウントイン） -->
+    <div class="controls click-controls">
+      <strong>クリック音（カウントイン）</strong>
+      <label class="small"><input id="clickEnabled" type="checkbox" /> ON</label>
+      <label class="small">BPM: <input id="clickBpm" type="number" min="40" max="240" step="1" value="120" /></label>
+      <label class="small">3音目から再生まで: <input id="clickDelay" type="number" min="0" max="5" step="0.05" value="0.5" /> 秒</label>
+      <span class="small">短い木質の打撃音を3回鳴らしてから再生します。</span>
+    </div>
+    <p id="sourceNotice" class="note source-notice" hidden></p>
+
     <!-- プリセット管理 -->
     <div class="controls section-divider">
       <label class="small">
@@ -90,7 +100,7 @@
     <!-- フッター情報 -->
     <footer>
       <p class="note">注意: このページはYouTubeの埋め込みプレーヤー（IFrame Player API）を利用します。埋め込みが許可されていない動画は再生することができません。</p>
-      <p class="note">YouTube Flip Player ver.2.0.0: Copyright © 2025-2026 nayuki</p>
+      <p class="note">YouTube Flip Player ver.2.1.0: Copyright © 2025-2026 nayuki</p>
     </footer>
   </div>
 
