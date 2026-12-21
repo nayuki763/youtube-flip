@@ -7,14 +7,12 @@ let abLoopActive = false;
 let A = null;
 let B = null;
 let mirrorRequested = false;
-let currentSourceType = 'youtube';
 let countInTimer = null;
 let countInPending = false;
 let playRequestPending = false;
 let countInToken = 0;
 let audioContext = null;
 let activeClickNodes = [];
-let xWidgetsPromise = null;
 
 const STORAGE_KEY = 'youtubeFlipPresets';
 const HISTORY_KEY = 'youtubeFlipRecentVideos';
@@ -54,9 +52,8 @@ const clearPresetsBtn = document.getElementById('clearPresetsBtn');
 const presetsContainer = document.getElementById('presetsContainer');
 const clickEnabled = document.getElementById('clickEnabled');
 const clickBpm = document.getElementById('clickBpm');
-const clickDelay = document.getElementById('clickDelay');
-const sourceNotice = document.getElementById('sourceNotice');
-const sourceDependentControls = [playPauseBtn, reverseBtn, loopChk, speedSelect, posSlider, pointA, pointB, setAFromCurrent, setBFromCurrent, setAB, clearAB];
+const clickPosition = document.getElementById('clickPosition');
+const clickPreviewBtn = document.getElementById('clickPreviewBtn');
 
 // ========== ユーティリティ関数 ==========
 
@@ -81,11 +78,6 @@ function extractVideoID(input) {
 /**
  * 秒数を「分:秒」形式にフォーマット
  */
-function extractXStatusId(input) {
-  const match = String(input || '').match(/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[^/?#]+\/status\/(\d+)/i);
-  return match ? match[1] : null;
-}
-
 function fmtTime(s) {
   s = Math.max(0, Math.floor(s));
   const m = Math.floor(s / 60);
@@ -169,7 +161,7 @@ function getCurrentSettings() {
     pointB: pointB.value || null,
     clickEnabled: clickEnabled.checked,
     clickBpm: Math.min(240, Math.max(40, Number(clickBpm.value) || 120)),
-    clickDelay: Math.min(5, Math.max(0, Number(clickDelay.value) || 0)),
+    clickPosition: Math.max(-10, Math.min(120, Number(clickPosition.value) || 0)),
     timestamp: new Date().toLocaleString('ja-JP')
   };
 }
@@ -332,7 +324,7 @@ function resetControls() {
   mirrorRequested = false;
   mirrorBtn.classList.remove('mirror-active');
   iframeBox.style.scale = "1";
-  updateSourceControls();
+
 }
 
 /**
@@ -341,7 +333,6 @@ function resetControls() {
 function createOrLoadPlayer(videoId, preset = null) {
   destroyPlayer();
   resetControls();
-  currentSourceType = 'youtube';
 
   if (preset) {
     speedSelect.value = preset.speed;
@@ -357,9 +348,8 @@ function createOrLoadPlayer(videoId, preset = null) {
     }
     clickEnabled.checked = Boolean(preset.clickEnabled);
     clickBpm.value = String(preset.clickBpm || 120);
-    clickDelay.value = String(preset.clickDelay ?? 0.5);
+    clickPosition.value = String(preset.clickPosition ?? -(preset.clickDelay ?? 0.5));
   }
-  updateSourceControls();
 
   const div = document.createElement('div');
   div.id = 'ytplayer';
@@ -401,10 +391,10 @@ function destroyPlayer() {
     } catch (e) { }
   }
   player = null;
-  currentSourceType = 'youtube';
+
   iframeBox.innerHTML = '';
   iframeBox.style.scale = '1';
-  updateSourceControls();
+
   posSlider.value = 0;
   timeLabel.textContent = '0:00 / 0:00';
   abLoopActive = false;
@@ -416,17 +406,9 @@ function destroyPlayer() {
 
 function loadVideoFromInput(silent = false) {
   const normalized = normalizeVideoInput(urlInput.value);
-  const xStatusId = extractXStatusId(normalized);
   const id = extractVideoID(normalized);
-  if (xStatusId) {
-    urlInput.value = normalized;
-    updateUrlClearButtonState();
-    createXEmbed(normalized);
-    updateRecentVideoHistory('x:' + xStatusId, normalized, 'Xの投稿 ' + xStatusId);
-    return true;
-  }
   if (!id) {
-    if (!silent) alert('YouTube動画URL、またはX/Twitterの投稿URLを確認してください。');
+    if (!silent) alert('YouTube動画URLを確認してください。');
     return false;
   }
   urlInput.value = normalized;
@@ -491,7 +473,7 @@ async function playWithCountIn(){if(!player)return;cancelCountIn();stopReverseIf
 function monitorClickPosition(cur,rate,playing){if(!clickEnabled.checked||clickTargetPosition==null)return;const beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120)),trigger=clickTargetPosition-2*beat*rate;if(cur<trigger-.15)clickTargetArmed=true;if(!playing){lastObservedPlaybackTime=cur;return;}if(lastObservedPlaybackTime==null){lastObservedPlaybackTime=cur;return;}const prev=lastObservedPlaybackTime,jump=cur-prev;lastObservedPlaybackTime=cur;if(jump>Math.max(.9,rate*.75)){if(cur>=trigger)clickTargetArmed=false;return;}if(!clickTargetArmed||!(prev<trigger&&cur>=trigger)||cur>=clickTargetPosition)return;clickTargetArmed=false;getAudioReady().then(c=>{const t=c.currentTime+Math.max(0,(trigger-cur)/rate);for(let i=0;i<3;i++)playWoodClick(c,t+beat*i);}).catch(e=>console.warn(e));}
 // ========== ボタンイベント：再生・停止 ==========
 function togglePlayPause() {
-  if (currentSourceType === 'x' || !player) return;
+  if (!player) return;
   const state = player.getPlayerState ? player.getPlayerState() : -1;
   if (state === 1 || state === 3 || countInPending || playRequestPending) {
     cancelCountIn();
@@ -590,10 +572,6 @@ function toggleMirror() {
 mirrorBtn.addEventListener('click', toggleMirror);
 
 function applyMirrorIfNeeded() {
-  if (currentSourceType === 'x') {
-    iframeBox.style.scale = mirrorRequested ? '-1 1' : '1';
-    return;
-  }
   const ytplayer = document.getElementById('ytplayer');
   if (ytplayer) ytplayer.style.scale = mirrorRequested ? '-1 1' : '1';
 }
@@ -613,7 +591,7 @@ speedSelect.addEventListener('change', () => {
 });
 
 function adjustSpeedByStep(delta) {
-  if (currentSourceType === 'x') return;
+
   const currentIndex = speedSelect.selectedIndex;
   if (currentIndex < 0) return;
   const nextIndex = Math.max(0, Math.min(speedSelect.options.length - 1, currentIndex + delta));
@@ -677,7 +655,7 @@ setBFromCurrent.addEventListener('click', () => {
 });
 
 setAB.addEventListener('click', () => {
-  if (currentSourceType === 'x') return;
+
   const a = parseTimeStr(pointA.value);
   const b = parseTimeStr(pointB.value);
   if (a === null || b === null || a >= b) {
@@ -895,19 +873,8 @@ function renderPresets() {
 
 function loadPreset(preset) {
   urlInput.value = preset.videoUrl;
-  const xStatusId = extractXStatusId(preset.videoUrl);
   const id = extractVideoID(preset.videoUrl);
-  if (xStatusId) {
-    createXEmbed(preset.videoUrl);
-    clickEnabled.checked = Boolean(preset.clickEnabled);
-    clickBpm.value = String(preset.clickBpm || 120);
-    clickDelay.value = String(preset.clickDelay ?? 0.5);
-    mirrorRequested = Boolean(preset.mirror);
-    mirrorBtn.classList.toggle('mirror-active', mirrorRequested);
-    applyMirrorIfNeeded();
-  } else if (id) {
-    createOrLoadPlayer(id, preset);
-  }
+  if (id) createOrLoadPlayer(id, preset);
 }
 
 // ========== 初期化 ==========
