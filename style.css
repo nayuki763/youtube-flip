@@ -1236,3 +1236,29 @@ button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-all
     flex: 0 0 22px;
   }
 }
+
+
+/* Keep the click-position unit beside its input and avoid a one-character
+   orphan on the explanatory note at phone widths. */
+@media (max-width: 430px) {
+  .click-controls > label.click-position-label {
+    grid-template-columns: 124px minmax(0, 120px) auto;
+    column-gap: 6px;
+    white-space: nowrap;
+    width: 100%;
+    min-width: 0;
+  }
+  .click-controls > label.click-position-label input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 120px;
+    flex: 0 1 120px;
+  }
+  .click-controls > .click-help {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    overflow-wrap: normal;
+    word-break: normal;
+    text-wrap: pretty;
+  }
+}
