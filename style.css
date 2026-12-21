@@ -933,3 +933,206 @@ button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-all
   #pointA, #pointB { width: 72px !important; min-width: 72px !important; flex-basis: 72px !important; }
   .preset-actions button { flex: 1 1 100px; }
 }
+
+
+/* ========== Targeted mobile control grids (v2.1.0 review fix) ========== */
+@media (max-width: 430px) {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* Main controls: keep playback buttons together and give the seek bar a full row. */
+  .main-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+  }
+  .main-controls > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 4px;
+    white-space: normal;
+    font-size: .82rem;
+  }
+  .main-controls > label.small {
+    width: auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: .82rem;
+  }
+  .main-controls > label.small:nth-of-type(2) { grid-column: span 2; }
+  .main-controls > label.small:nth-of-type(2) select {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+  .main-controls .slider-label,
+  .main-controls label.small.slider-label {
+    display: flex !important;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .main-controls .slider {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 28px;
+    flex: none;
+    margin: 0;
+  }
+  .main-controls #timeLabel {
+    grid-column: 1 / -1;
+    justify-self: start;
+    white-space: nowrap;
+  }
+
+  /* A/B: two compact, independent point columns; action buttons form a second row. */
+  .ab-loop-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px 8px;
+  }
+  .ab-loop-controls > .ab-point-control {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    align-items: center;
+    justify-content: stretch;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: .82rem;
+  }
+  .ab-loop-controls .ab-point-control > span {
+    min-width: 0;
+  }
+  .ab-loop-controls #pointA,
+  .ab-loop-controls #pointB {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    flex: 1 1 auto !important;
+    height: 44px;
+    padding: 6px 4px;
+    font-size: 16px;
+    text-align: center;
+  }
+  .ab-loop-controls #setAFromCurrent,
+  .ab-loop-controls #setBFromCurrent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px !important;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    flex: 0 0 44px !important;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .ab-loop-controls > #setAB,
+  .ab-loop-controls > #clearAB {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    grid-row: 2;
+    padding: 8px 5px;
+    font-size: .88rem;
+    white-space: normal;
+  }
+  .ab-loop-controls > #setAB { grid-column: 1; }
+  .ab-loop-controls > #clearAB { grid-column: 2; }
+
+  /* Click sound settings: labels stay within a two-column grid. */
+  .click-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px 8px;
+  }
+  .click-controls > strong,
+  .click-controls > .click-help {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .click-controls > label.small {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: .88rem;
+  }
+  .click-controls > label.small input[type="number"] {
+    width: 76px;
+    min-width: 0;
+    flex: 0 1 76px;
+    padding: 8px 5px;
+  }
+  .click-controls > label.small:nth-of-type(3) {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+  .click-controls > label.small:nth-of-type(3) input[type="number"] {
+    width: 92px;
+    flex: 0 0 92px;
+  }
+  .click-controls > #clickPreviewBtn {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* URL and preset rows never force their children wider than the card. */
+  .load-section,
+  .preset-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+  }
+  .load-section > label,
+  .load-section > .url-input-wrap {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+  .load-section > button {
+    grid-column: auto;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: .85rem;
+  }
+  .preset-controls > label.small {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+  }
+  .preset-controls #presetName {
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .preset-controls > button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: .82rem;
+  }
+}
