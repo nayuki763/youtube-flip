@@ -401,7 +401,6 @@ button:active::before {
 
 /* セカンダリボタン */
 #playPauseBtn,
-#reverseBtn,
 #unloadBtn,
 #clearAB,
 #clearPresetsBtn {
@@ -412,7 +411,6 @@ button:active::before {
 }
 
 #playPauseBtn:hover,
-#reverseBtn:hover,
 #unloadBtn:hover,
 #clearAB:hover,
 #clearPresetsBtn:hover {
