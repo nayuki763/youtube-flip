@@ -1271,3 +1271,20 @@ button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-all
     letter-spacing: -.04em;
   }
 }
+
+
+/* Keep explanatory phrases intact; wrapping is allowed only between phrases. */
+.no-break {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.shortcut-hint {
+  text-align: left;
+}
+
+@media (min-width: 769px) {
+  .shortcut-hint {
+    text-align: right;
+  }
+}
