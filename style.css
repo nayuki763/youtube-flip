@@ -401,7 +401,6 @@ button:active::before {
 
 /* セカンダリボタン */
 #playPauseBtn,
-#reverseBtn,
 #unloadBtn,
 #clearAB,
 #clearPresetsBtn {
@@ -412,7 +411,6 @@ button:active::before {
 }
 
 #playPauseBtn:hover,
-#reverseBtn:hover,
 #unloadBtn:hover,
 #clearAB:hover,
 #clearPresetsBtn:hover {
@@ -853,5 +851,440 @@ footer {
 
   .preset-info-details {
     font-size: 0.75rem;
+  }
+}
+
+
+
+/* ========== カウントインUI ========== */
+.click-controls strong { color: var(--text-dark); }
+.click-controls input[type="number"] {
+  width: 88px; min-width: 88px; max-width: 100%;
+  padding: 9px 8px; border: 2px solid var(--border-color);
+  border-radius: 8px; background: #fafafe; color: var(--text-dark);
+  font: inherit; font-size: 16px;
+}
+.click-controls input[type="checkbox"] { flex: 0 0 auto; }
+.click-help { flex: 1 1 100%; line-height: 1.5; }
+button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ========== Mobile layout hardening ========== */
+@media (max-width: 768px) {
+  html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+  .container { width: 100%; min-width: 0; padding: 18px 12px; }
+  header { min-width: 0; margin-bottom: 22px; }
+  h1 { overflow-wrap: anywhere; }
+  header > p {
+    white-space: normal; overflow: visible; overflow-wrap: anywhere;
+    font-size: .95rem; line-height: 1.5;
+  }
+  section, .controls {
+    width: 100%; min-width: 0; padding: 14px;
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    gap: 10px;
+  }
+  .load-section > label { flex: 0 0 100%; }
+  .url-input-wrap { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .url-input-wrap input[type="text"] {
+    display: block; width: 100%; min-width: 0; max-width: 100%;
+    height: 46px; padding: 10px 42px 10px 12px; font-size: 16px;
+  }
+  .load-section button { flex: 1 1 120px; width: auto; min-height: 44px; }
+  .controls > button { width: auto; min-height: 42px; max-width: 100%; }
+  label.small {
+    width: auto; max-width: 100%; min-width: 0;
+    flex-direction: row; align-items: center; flex-wrap: wrap;
+    gap: 7px; overflow-wrap: anywhere;
+  }
+  input[type="text"], input[type="number"], select {
+    min-width: 0; max-width: 100%; font-size: 16px;
+  }
+  #pointA, #pointB {
+    width: 76px !important; min-width: 76px !important;
+    flex: 0 0 76px !important; min-height: 42px;
+  }
+  #presetName {
+    width: min(100%, 180px) !important; min-width: 0;
+    flex: 1 1 140px;
+  }
+  .click-controls { align-items: center; }
+  .click-controls strong { flex: 1 1 100%; }
+  .click-controls label { flex: 0 1 auto; }
+  .click-controls input[type="number"] { width: 84px; min-width: 84px; }
+  .click-controls #clickPreviewBtn { flex: 0 0 auto; min-width: 76px; }
+  .click-help { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+  .shortcut-hint { text-align: left; overflow-wrap: anywhere; }
+  .preset-item { width: 100%; min-width: 0; flex-direction: column; align-items: stretch; }
+  .preset-info, .preset-actions { width: 100%; min-width: 0; }
+  .preset-actions { flex-wrap: wrap; }
+  .preset-actions button { flex: 1 1 90px; width: auto; min-height: 42px; }
+  .player-wrap { width: 100%; }
+  footer, .note { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 430px) {
+  .container { padding: 14px 10px; }
+  section, .controls { padding: 12px; gap: 8px; border-radius: 12px; }
+  .load-section button { flex-basis: 100%; }
+  .controls > button { flex: 1 1 auto; }
+  .click-controls label { flex: 1 1 100%; justify-content: flex-start; }
+  .click-controls #clickPreviewBtn { flex: 0 0 auto; }
+  #pointA, #pointB { width: 72px !important; min-width: 72px !important; flex-basis: 72px !important; }
+  .preset-actions button { flex: 1 1 100px; }
+}
+
+
+/* ========== Targeted mobile control grids (v2.1.0 review fix) ========== */
+@media (max-width: 430px) {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* Main controls: keep playback buttons together and give the seek bar a full row. */
+  .main-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+  }
+  .main-controls > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 4px;
+    white-space: normal;
+    font-size: .82rem;
+  }
+  .main-controls > label.small {
+    width: auto;
+    min-width: 0;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: .82rem;
+  }
+  .main-controls > label.small:nth-of-type(2) { grid-column: span 2; }
+  .main-controls > label.small:nth-of-type(2) select {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+  .main-controls .slider-label,
+  .main-controls label.small.slider-label {
+    display: flex !important;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .main-controls .slider {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 28px;
+    flex: none;
+    margin: 0;
+  }
+  .main-controls #timeLabel {
+    grid-column: 1 / -1;
+    justify-self: start;
+    white-space: nowrap;
+  }
+
+  /* A/B: two compact, independent point columns; action buttons form a second row. */
+  .ab-loop-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px 8px;
+  }
+  .ab-loop-controls > .ab-point-control {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    align-items: center;
+    justify-content: stretch;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    font-size: .76rem;
+  }
+  .ab-loop-controls .ab-point-control > span {
+    min-width: 0;
+  }
+  .ab-loop-controls #pointA,
+  .ab-loop-controls #pointB {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    flex: 1 1 auto !important;
+    height: 44px;
+    padding: 6px 4px;
+    font-size: 16px;
+    text-align: center;
+  }
+  .ab-loop-controls #setAFromCurrent,
+  .ab-loop-controls #setBFromCurrent {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px !important;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    flex: 0 0 44px !important;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .ab-loop-controls > #setAB,
+  .ab-loop-controls > #clearAB {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    grid-row: 2;
+    padding: 8px 5px;
+    font-size: .88rem;
+    white-space: normal;
+  }
+  .ab-loop-controls > #setAB { grid-column: 1; }
+  .ab-loop-controls > #clearAB { grid-column: 2; }
+
+  /* Click sound settings: labels stay within a two-column grid. */
+  .click-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px 8px;
+  }
+  .click-controls > strong,
+  .click-controls > .click-help {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .click-controls > label.small {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: .88rem;
+  }
+  .click-controls > label.small input[type="number"] {
+    width: 76px;
+    min-width: 0;
+    flex: 0 1 76px;
+    padding: 8px 5px;
+  }
+  .click-controls > label.small:nth-of-type(3) {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+  .click-controls > label.small:nth-of-type(3) input[type="number"] {
+    width: 92px;
+    flex: 0 0 92px;
+  }
+  .click-controls > #clickPreviewBtn {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* URL and preset rows never force their children wider than the card. */
+  .load-section,
+  .preset-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 8px;
+  }
+  .load-section > label,
+  .load-section > .url-input-wrap {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+  }
+  .load-section > button {
+    grid-column: auto;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: .85rem;
+  }
+  .preset-controls > label.small {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+  }
+  .preset-controls #presetName {
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .preset-controls > button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: .82rem;
+  }
+}
+
+
+/* Review fix: the seek slider was not part of the intended player UI.
+   Keep its DOM node for the existing player update logic, but hide it at every viewport. */
+#posSlider,
+.main-controls .slider-label {
+  display: none !important;
+}
+
+/* Align click-in controls to a shared label/input grid on compact screens. */
+@media (max-width: 430px) {
+  .click-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    align-items: center;
+    justify-items: start;
+    gap: 10px 12px;
+  }
+  .click-controls > strong,
+  .click-controls > .click-help {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .click-controls > label.small {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    align-items: center;
+    justify-content: start;
+    width: 100%;
+    min-width: 0;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: .88rem;
+  }
+  .click-controls > label.small:nth-of-type(1) {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    width: auto;
+    gap: 8px;
+  }
+  .click-controls > label.small:nth-of-type(2) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .click-controls > label.small:nth-of-type(3) {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  .click-controls > label.small:nth-of-type(2) input[type="number"],
+  .click-controls > label.small:nth-of-type(3) input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 120px;
+    flex: 0 1 120px;
+    height: 44px;
+    font-size: 16px;
+  }
+  .click-controls > #clickPreviewBtn {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    width: auto;
+    min-width: 112px;
+    min-height: 44px;
+    padding: 8px 22px;
+    border-radius: 12px;
+    background: var(--button-bg, #eee);
+    color: var(--text-color, #333);
+    border: 1px solid rgba(90, 105, 190, .2);
+    box-shadow: none;
+    font-size: .9rem;
+  }
+}
+
+
+/* Click sound toggle only: place its checkbox after the ON label. */
+@media (max-width: 430px) {
+  .click-controls > label.click-toggle-label {
+    display: inline-flex;
+    grid-template-columns: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .click-controls > label.click-toggle-label #clickEnabled {
+    order: 2;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    flex: 0 0 22px;
+  }
+}
+
+
+/* Keep the click-position unit beside its input and avoid a one-character
+   orphan on the explanatory note at phone widths. */
+@media (max-width: 430px) {
+  .click-controls > label.click-position-label {
+    grid-template-columns: 124px minmax(0, 120px) auto;
+    column-gap: 6px;
+    white-space: nowrap;
+    width: 100%;
+    min-width: 0;
+  }
+  .click-controls > label.click-position-label input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 120px;
+    flex: 0 1 120px;
+  }
+  .click-controls > .click-help {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    overflow-wrap: normal;
+    word-break: normal;
+    text-wrap: pretty;
+  }
+}
+
+
+/* Keep the three primary playback controls aligned on narrow screens. */
+@media (max-width: 430px) {
+  .main-controls > button {
+    white-space: nowrap;
+    padding: 8px 2px;
+    font-size: .68rem;
+    letter-spacing: -.04em;
+  }
+}
+
+
+/* Keep explanatory phrases intact; wrapping is allowed only between phrases. */
+.no-break {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.shortcut-hint {
+  text-align: left;
+}
+
+@media (min-width: 769px) {
+  .shortcut-hint {
+    text-align: right;
   }
 }

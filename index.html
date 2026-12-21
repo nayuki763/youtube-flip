@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="YouTubeを逆再生できるウェブアプリ。速度調整やループ再生にも対応。">
-  <meta name="keywords" content="YouTube, 逆再生, Reverse Player, 動画再生, 動画編集">
+  <meta name="description" content="YouTube動画の左右反転、速度変更、ループ・区間ループ、カウントイン（合図音）に対応した動画プレーヤー。">
+  <meta name="keywords" content="YouTube, 左右反転, 動画再生, 再生速度, ループ再生, 区間ループ, カウントイン, 合図音">
   <meta name="robots" content="index, follow">
   <title>YouTube Flip Player</title>
   <link rel="stylesheet" href="style.css">
@@ -21,7 +21,7 @@
     <section class="load-section">
       <label for="urlInput">動画リンク/ID</label>
       <div class="url-input-wrap">
-        <input id="urlInput" type="text" placeholder="https://www.youtube.com/watch?v=VIDEO_ID など" />
+        <input id="urlInput" type="text" placeholder="YouTubeの動画URL" />
         <button id="urlClearBtn" class="url-clear-btn" type="button" aria-label="URLをクリア">×</button>
         <div id="historySuggestions" class="history-suggestions"></div>
       </div>
@@ -35,9 +35,9 @@
     </div>
 
     <!-- メインコントロール -->
-    <div class="controls">
+    <div class="controls main-controls">
       <button id="playPauseBtn">▶ 再生</button>
-      <button id="reverseBtn">⏪ 逆再生</button>
+      <button id="restartBtn" type="button">⏮ 最初から再生</button>
       <button id="mirrorBtn">💫 左右反転</button>
 
       <label class="small">
@@ -57,17 +57,17 @@
       <span id="timeLabel" class="small">0:00 / 0:00</span>
     </div>
 
-    <p class="shortcut-hint">ショートカット: Space:再生/停止, R:逆再生, F:左右反転, A:速度ダウン, D:速度アップ</p>
+    <p class="shortcut-hint">ショートカット: <span class="no-break">Space:再生/停止</span>, <span class="no-break">F:左右反転</span>, <span class="no-break">A:速度ダウン</span>, <span class="no-break">D:速度アップ</span></p>
 
     <!-- A-B 区間ループコントロール -->
-    <div class="controls">
-      <label class="small">
-        始まり:
+    <div class="controls ab-loop-controls">
+      <label class="small ab-point-control">
+        <span>始まり:</span>
         <input id="pointA" type="text" placeholder="0:00" style="width: 35px;" />
         <button id="setAFromCurrent" title="現在の再生位置を始まりに設定">↩</button>
       </label>
-      <label class="small">
-        終わり:
+      <label class="small ab-point-control">
+        <span>終わり:</span>
         <input id="pointB" type="text" placeholder="0:00" style="width: 35px;" />
         <button id="setBFromCurrent" title="現在の再生位置を終わりに設定">↩</button>
       </label>
@@ -75,8 +75,18 @@
       <button id="clearAB">区間ループ解除</button>
     </div>
 
+    <!-- カウントイン（合図音） -->
+    <div class="controls click-controls">
+      <strong>カウントイン（合図音）</strong>
+      <label class="small click-toggle-label">ON <input id="clickEnabled" type="checkbox" /></label>
+      <label class="small">BPM: <input id="clickBpm" type="number" min="40" max="240" step="1" value="120" /></label>
+      <label class="small click-position-label">3音目の位置: <input id="clickPosition" type="number" min="-10" max="120" step="0.1" value="-0.5" /> 秒</label>
+      <button id="clickPreviewBtn" type="button">試聴</button>
+      <span class="small click-help">動画開始からの位置：<span class="no-break">-0.5秒＝開始前、</span> <span class="no-break">0秒＝同時、</span> <span class="no-break">10秒＝10秒後。</span> <span class="no-break">1・2音目は各1拍前です。</span></span>
+    </div>
+
     <!-- プリセット管理 -->
-    <div class="controls section-divider">
+    <div class="controls section-divider preset-controls">
       <label class="small">
         設定名:
         <input id="presetName" type="text" placeholder="設定の名前を入力" style="width: 150px;" />
@@ -90,7 +100,7 @@
     <!-- フッター情報 -->
     <footer>
       <p class="note">注意: このページはYouTubeの埋め込みプレーヤー（IFrame Player API）を利用します。埋め込みが許可されていない動画は再生することができません。</p>
-      <p class="note">YouTube Flip Player ver.2.0.0: Copyright © 2025-2026 nayuki</p>
+      <p class="note">YouTube Flip Player ver.2.1.0: Copyright © 2025-2026 nayuki</p>
     </footer>
   </div>
 
