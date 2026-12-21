@@ -467,7 +467,7 @@ function playWoodClick(ctx,when){const n={context:ctx,sources:[],gains:[]};const
 async function getAudioReady(){const c=ensureAudioGraph();if(c.state!=='running')await c.resume();return c;}
 function schedulePreviewClicks(){cancelCountIn();const token=countInToken;getAudioReady().then(c=>{if(token!==countInToken)return;const start=c.currentTime+.05,beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120));for(let i=0;i<3;i++)playWoodClick(c,start+beat*i);}).catch(e=>console.warn('試聴に失敗しました',e));}
 clickPreviewBtn.addEventListener('click',schedulePreviewClicks);
-async function playWithCountIn(){if(!player)return;cancelCountIn();if(!clickEnabled.checked){playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';return;}const token=countInToken;countInPending=true;const beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120)),pos=Math.max(-10,Math.min(120,Number(clickPosition.value)||0));try{const c=await getAudioReady();if(token!==countInToken||!player)return;const start=c.currentTime+.06;if(pos<0||pos<beat*2){for(let i=0;i<3;i++)playWoodClick(c,start+beat*i);const wait=Math.max(0,beat*2-pos);countInTimer=setTimeout(()=>{countInTimer=null;countInPending=false;if(token!==countInToken||!player)return;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';if(pos>=0){clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=false;}},wait*1000);}else{clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=true;lastObservedPlaybackTime=null;countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}catch(e){console.warn('クリック音を再生できませんでした',e);if(token===countInToken&&player){countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}}
+async function playWithCountIn(){if(!player)return;cancelCountIn();if(!clickEnabled.checked){playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';return;}const token=countInToken;countInPending=true;const beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120)),pos=Math.max(-10,Math.min(120,Number(clickPosition.value)||0));try{const c=await getAudioReady();if(token!==countInToken||!player)return;const start=c.currentTime+.06;if(pos<0||pos<beat*2){for(let i=0;i<3;i++)playWoodClick(c,start+beat*i);const wait=Math.max(0,beat*2-pos);countInTimer=setTimeout(()=>{countInTimer=null;countInPending=false;if(token!==countInToken||!player)return;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';if(pos>=0){clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=false;}},wait*1000);}else{clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=true;lastObservedPlaybackTime=null;countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}catch(e){console.warn('カウントインを再生できませんでした',e);if(token===countInToken&&player){countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}}
 function monitorClickPosition(cur, rate, playing) {
   if (!clickEnabled.checked || clickTargetPosition == null) return;
   const beat = 60 / Math.min(240, Math.max(40, Number(clickBpm.value) || 120));
@@ -504,7 +504,7 @@ function monitorClickPosition(cur, rate, playing) {
       }, Math.max(0, 2 * beat - remaining / rate) * 1000);
     }).catch(error => {
       countInPending = false;
-      console.warn('クリック音の再カウントに失敗しました:', error);
+      console.warn('カウントインの再カウントに失敗しました:', error);
     });
     return;
   }
@@ -518,7 +518,7 @@ function monitorClickPosition(cur, rate, playing) {
   getAudioReady().then(context => {
     const startAt = context.currentTime + Math.max(0, (trigger - cur) / rate);
     for (let i = 0; i < 3; i++) playWoodClick(context, startAt + beat * i);
-  }).catch(error => console.warn('クリック音を再生できませんでした:', error));
+  }).catch(error => console.warn('カウントインを再生できませんでした:', error));
 }
 
 // ========== ボタンイベント：再生・停止 ==========
@@ -540,7 +540,7 @@ playPauseBtn.addEventListener('click', togglePlayPause);
 function restartFromBeginning() {
   if (!player || typeof player.seekTo !== 'function') return;
 
-  // A-Bループを解除し、クリック音の基準を動画先頭に戻す。
+  // A-Bループを解除し、カウントインの基準を動画先頭に戻す。
   cancelCountIn();
   abLoopActive = false;
   abLoopRestartPending = false;
@@ -627,7 +627,7 @@ function startPoll() {
     monitorClickPosition(cur,rate||1,state===YT.PlayerState.PLAYING);
     if (dur > 0) posSlider.value = (cur / dur) * 100;
     updateTimeLabel(cur, dur);
-    // A-Bループ監視。周回ごとにA点基準でクリック音の位置を作り直す。
+    // A-Bループ監視。周回ごとにA点基準でカウントインの位置を作り直す。
     if (abLoopActive && A != null && B != null && cur > B && !abLoopRestartPending) {
       restartAbLoop();
     }
@@ -676,7 +676,7 @@ async function restartAbLoop() {
       abLoopRestartPending = false;
     }
   } catch (error) {
-    console.warn('A-Bループのクリック音を再生できませんでした:', error);
+    console.warn('A-Bループのカウントインを再生できませんでした:', error);
     if (token === countInToken && player && abLoopActive) {
       player.seekTo(A, true);
       player.playVideo();
@@ -891,7 +891,7 @@ function renderPresets() {
     if (preset.pointA && preset.pointB) {
       detailText += ` | 区間: ${preset.pointA}-${preset.pointB}`;
     }
-    detailText += ` | クリック音: ${preset.clickEnabled ? 'ON' : 'OFF'}`;
+    detailText += ` | カウントイン: ${preset.clickEnabled ? 'ON' : 'OFF'}`;
     if (preset.timestamp) {
       detailText += ` | ${preset.timestamp}`;
     }
