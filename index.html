@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="YouTubeを逆再生できるウェブアプリ。速度調整やループ再生にも対応。">
-  <meta name="keywords" content="YouTube, 逆再生, Reverse Player, 動画再生, 動画編集">
+  <meta name="description" content="YouTube動画の左右反転、速度変更、ループ・区間ループ、拍子木風クリック音に対応した動画プレーヤー。">
+  <meta name="keywords" content="YouTube, 左右反転, 動画再生, 再生速度, ループ再生, 区間ループ, クリック音">
   <meta name="robots" content="index, follow">
   <title>YouTube Flip Player</title>
   <link rel="stylesheet" href="style.css">
@@ -37,7 +37,7 @@
     <!-- メインコントロール -->
     <div class="controls main-controls">
       <button id="playPauseBtn">▶ 再生</button>
-      <button id="reverseBtn">⏪ 逆再生</button>
+      <button id="restartBtn" type="button">⏮ 最初から再生</button>
       <button id="mirrorBtn">💫 左右反転</button>
 
       <label class="small">
@@ -57,7 +57,7 @@
       <span id="timeLabel" class="small">0:00 / 0:00</span>
     </div>
 
-    <p class="shortcut-hint">ショートカット: Space:再生/停止, R:逆再生, F:左右反転, A:速度ダウン, D:速度アップ</p>
+    <p class="shortcut-hint">ショートカット: Space:再生/停止, F:左右反転, A:速度ダウン, D:速度アップ</p>
 
     <!-- A-B 区間ループコントロール -->
     <div class="controls ab-loop-controls">
