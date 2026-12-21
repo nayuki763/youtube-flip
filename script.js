@@ -955,11 +955,6 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (key === 'r') {
-    e.preventDefault();
-    return;
-  }
-
   if (key === 'f') {
     e.preventDefault();
     toggleMirror();
