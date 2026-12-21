@@ -21,7 +21,7 @@
     <section class="load-section">
       <label for="urlInput">動画リンク/ID</label>
       <div class="url-input-wrap">
-        <input id="urlInput" type="text" placeholder="YouTube / X の動画投稿URL" />
+        <input id="urlInput" type="text" placeholder="YouTubeの動画URL" />
         <button id="urlClearBtn" class="url-clear-btn" type="button" aria-label="URLをクリア">×</button>
         <div id="historySuggestions" class="history-suggestions"></div>
       </div>
@@ -77,13 +77,13 @@
 
     <!-- クリック音（カウントイン） -->
     <div class="controls click-controls">
-      <strong>クリック音（カウントイン）</strong>
+      <strong>クリック音（拍子木カウントイン）</strong>
       <label class="small"><input id="clickEnabled" type="checkbox" /> ON</label>
       <label class="small">BPM: <input id="clickBpm" type="number" min="40" max="240" step="1" value="120" /></label>
-      <label class="small">3音目から再生まで: <input id="clickDelay" type="number" min="0" max="5" step="0.05" value="0.5" /> 秒</label>
-      <span class="small">短い木質の打撃音を3回鳴らしてから再生します。</span>
+      <label class="small">3音目の位置: <input id="clickPosition" type="number" min="-10" max="120" step="0.1" value="-0.5" /> 秒</label>
+      <button id="clickPreviewBtn" type="button">試聴</button>
+      <span class="small click-help">動画開始を基準に、-0.5秒＝開始前／0秒＝開始と同時／10秒＝開始10秒後。1音目・2音目は1拍ずつ前に鳴ります。</span>
     </div>
-    <p id="sourceNotice" class="note source-notice" hidden></p>
 
     <!-- プリセット管理 -->
     <div class="controls section-divider">
