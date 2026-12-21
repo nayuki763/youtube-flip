@@ -857,11 +857,79 @@ footer {
 }
 
 
-/* ========== クリック音・X埋め込み ========== */
+
+/* ========== クリック音UI ========== */
 .click-controls strong { color: var(--text-dark); }
-.click-controls input[type="number"] { width: 82px; min-width: 82px; padding: 8px 10px; border: 2px solid var(--border-color); border-radius: 8px; background: #fafafe; color: var(--text-dark); font: inherit; }
+.click-controls input[type="number"] {
+  width: 88px; min-width: 88px; max-width: 100%;
+  padding: 9px 8px; border: 2px solid var(--border-color);
+  border-radius: 8px; background: #fafafe; color: var(--text-dark);
+  font: inherit; font-size: 16px;
+}
 .click-controls input[type="checkbox"] { flex: 0 0 auto; }
-.source-notice { margin-top: 0; }
-button:disabled, input:disabled, select:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.25); }
-.iframe-box blockquote.twitter-tweet { max-width: 100%; margin: 0 auto !important; }
-.iframe-box:has(blockquote.twitter-tweet) { overflow-y: auto; background: #fff; }
+.click-help { flex: 1 1 100%; line-height: 1.5; }
+button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ========== Mobile layout hardening ========== */
+@media (max-width: 768px) {
+  html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+  .container { width: 100%; min-width: 0; padding: 18px 12px; }
+  header { min-width: 0; margin-bottom: 22px; }
+  h1 { overflow-wrap: anywhere; }
+  header > p {
+    white-space: normal; overflow: visible; overflow-wrap: anywhere;
+    font-size: .95rem; line-height: 1.5;
+  }
+  section, .controls {
+    width: 100%; min-width: 0; padding: 14px;
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    gap: 10px;
+  }
+  .load-section > label { flex: 0 0 100%; }
+  .url-input-wrap { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .url-input-wrap input[type="text"] {
+    display: block; width: 100%; min-width: 0; max-width: 100%;
+    height: 46px; padding: 10px 42px 10px 12px; font-size: 16px;
+  }
+  .load-section button { flex: 1 1 120px; width: auto; min-height: 44px; }
+  .controls > button { width: auto; min-height: 42px; max-width: 100%; }
+  label.small {
+    width: auto; max-width: 100%; min-width: 0;
+    flex-direction: row; align-items: center; flex-wrap: wrap;
+    gap: 7px; overflow-wrap: anywhere;
+  }
+  input[type="text"], input[type="number"], select {
+    min-width: 0; max-width: 100%; font-size: 16px;
+  }
+  #pointA, #pointB {
+    width: 76px !important; min-width: 76px !important;
+    flex: 0 0 76px !important; min-height: 42px;
+  }
+  #presetName {
+    width: min(100%, 180px) !important; min-width: 0;
+    flex: 1 1 140px;
+  }
+  .click-controls { align-items: center; }
+  .click-controls strong { flex: 1 1 100%; }
+  .click-controls label { flex: 0 1 auto; }
+  .click-controls input[type="number"] { width: 84px; min-width: 84px; }
+  .click-controls #clickPreviewBtn { flex: 0 0 auto; min-width: 76px; }
+  .click-help { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+  .shortcut-hint { text-align: left; overflow-wrap: anywhere; }
+  .preset-item { width: 100%; min-width: 0; flex-direction: column; align-items: stretch; }
+  .preset-info, .preset-actions { width: 100%; min-width: 0; }
+  .preset-actions { flex-wrap: wrap; }
+  .preset-actions button { flex: 1 1 90px; width: auto; min-height: 42px; }
+  .player-wrap { width: 100%; }
+  footer, .note { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 430px) {
+  .container { padding: 14px 10px; }
+  section, .controls { padding: 12px; gap: 8px; border-radius: 12px; }
+  .load-section button { flex-basis: 100%; }
+  .controls > button { flex: 1 1 auto; }
+  .click-controls label { flex: 1 1 100%; justify-content: flex-start; }
+  .click-controls #clickPreviewBtn { flex: 0 0 auto; }
+  #pointA, #pointB { width: 72px !important; min-width: 72px !important; flex-basis: 72px !important; }
+  .preset-actions button { flex: 1 1 100px; }
+}
