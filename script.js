@@ -7,6 +7,12 @@ let abLoopActive = false;
 let A = null;
 let B = null;
 let mirrorRequested = false;
+let currentSourceType = 'youtube';
+let countInTimer = null;
+let countInPending = false;
+let countInToken = 0;
+let audioContext = null;
+let activeClickNodes = [];
 
 const STORAGE_KEY = 'youtubeFlipPresets';
 const HISTORY_KEY = 'youtubeFlipRecentVideos';
@@ -44,6 +50,11 @@ const presetName = document.getElementById('presetName');
 const savePresetBtn = document.getElementById('savePresetBtn');
 const clearPresetsBtn = document.getElementById('clearPresetsBtn');
 const presetsContainer = document.getElementById('presetsContainer');
+const clickEnabled = document.getElementById('clickEnabled');
+const clickBpm = document.getElementById('clickBpm');
+const clickDelay = document.getElementById('clickDelay');
+const sourceNotice = document.getElementById('sourceNotice');
+const sourceDependentControls = [playPauseBtn, reverseBtn, loopChk, speedSelect, posSlider, pointA, pointB, setAFromCurrent, setBFromCurrent, setAB, clearAB];
 
 // ========== ユーティリティ関数 ==========
 
@@ -68,6 +79,11 @@ function extractVideoID(input) {
 /**
  * 秒数を「分:秒」形式にフォーマット
  */
+function extractXStatusId(input) {
+  const match = String(input || '').match(/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[^/?#]+\/status\/(\d+)/i);
+  return match ? match[1] : null;
+}
+
 function fmtTime(s) {
   s = Math.max(0, Math.floor(s));
   const m = Math.floor(s / 60);
@@ -149,6 +165,9 @@ function getCurrentSettings() {
     mirror: mirrorRequested,
     pointA: pointA.value || null,
     pointB: pointB.value || null,
+    clickEnabled: clickEnabled.checked,
+    clickBpm: Math.min(240, Math.max(40, Number(clickBpm.value) || 120)),
+    clickDelay: Math.min(5, Math.max(0, Number(clickDelay.value) || 0)),
     timestamp: new Date().toLocaleString('ja-JP')
   };
 }
@@ -238,14 +257,11 @@ function renderHistorySuggestions(filterText = '') {
   syncHistoryDropdownVisibility();
 }
 
-async function updateRecentVideoHistory(videoId) {
-  const watchUrl = 'https://www.youtube.com/watch?v=' + videoId;
-  let title = '動画 ' + videoId;
-  try {
-    title = await fetchVideoTitle(videoId);
-  } catch (e) { }
-
-  const list = getRecentVideosFromStorage().filter(v => v.videoId !== videoId);
+async function updateRecentVideoHistory(videoId, customUrl = null, customTitle = null) {
+  const watchUrl = customUrl || ('https://www.youtube.com/watch?v=' + videoId);
+  let title = customTitle || ('動画 ' + videoId);
+  if (!customTitle) { try { title = await fetchVideoTitle(videoId); } catch (e) { } }
+  const list = getRecentVideosFromStorage().filter(v => v.videoId !== videoId && v.url !== watchUrl);
   list.unshift({ videoId, url: watchUrl, title, timestamp: Date.now() });
   saveRecentVideosToStorage(list.slice(0, HISTORY_LIMIT));
   renderHistorySuggestions(urlInput.value);
@@ -314,6 +330,7 @@ function resetControls() {
   mirrorRequested = false;
   mirrorBtn.classList.remove('mirror-active');
   iframeBox.style.scale = "1";
+  updateSourceControls();
 }
 
 /**
@@ -322,6 +339,7 @@ function resetControls() {
 function createOrLoadPlayer(videoId, preset = null) {
   destroyPlayer();
   resetControls();
+  currentSourceType = 'youtube';
 
   if (preset) {
     speedSelect.value = preset.speed;
@@ -335,7 +353,11 @@ function createOrLoadPlayer(videoId, preset = null) {
       pointA.value = preset.pointA;
       pointB.value = preset.pointB;
     }
+    clickEnabled.checked = Boolean(preset.clickEnabled);
+    clickBpm.value = String(preset.clickBpm || 120);
+    clickDelay.value = String(preset.clickDelay ?? 0.5);
   }
+  updateSourceControls();
 
   const div = document.createElement('div');
   div.id = 'ytplayer';
@@ -365,6 +387,7 @@ function createOrLoadPlayer(videoId, preset = null) {
  * プレーヤーを破棄
  */
 function destroyPlayer() {
+  cancelCountIn();
   stopReverseIfOn();
   if (pollTimer) {
     clearInterval(pollTimer);
@@ -376,7 +399,10 @@ function destroyPlayer() {
     } catch (e) { }
   }
   player = null;
+  currentSourceType = 'youtube';
   iframeBox.innerHTML = '';
+  iframeBox.style.scale = '1';
+  updateSourceControls();
   posSlider.value = 0;
   timeLabel.textContent = '0:00 / 0:00';
   abLoopActive = false;
@@ -388,14 +414,19 @@ function destroyPlayer() {
 
 function loadVideoFromInput(silent = false) {
   const normalized = normalizeVideoInput(urlInput.value);
+  const xStatusId = extractXStatusId(normalized);
   const id = extractVideoID(normalized);
+  if (xStatusId) {
+    urlInput.value = normalized;
+    updateUrlClearButtonState();
+    createXEmbed(normalized);
+    updateRecentVideoHistory('x:' + xStatusId, normalized, 'Xの投稿 ' + xStatusId);
+    return true;
+  }
   if (!id) {
-    if (!silent) {
-      alert('動画IDが見つかりません。URLまたはIDを確認してください。');
-    }
+    if (!silent) alert('YouTube動画URL、またはX/Twitterの投稿URLを確認してください。');
     return false;
   }
-
   urlInput.value = normalized;
   updateUrlClearButtonState();
   createOrLoadPlayer(id);
@@ -446,23 +477,131 @@ if (urlClearBtn) {
 
 unloadBtn.addEventListener('click', destroyPlayer);
 
-// ========== ボタンイベント：再生・停止 ==========
-
-function togglePlayPause() {
-  if (!player) return;
-  const state = player.getPlayerState ? player.getPlayerState() : -1;
-  if (state === 1) {
-    // playing -> pause
+// ========== Web Audio API カウントイン ==========
+function cancelCountIn() {
+  countInToken++;
+  countInPending = false;
+  if (countInTimer !== null) { clearTimeout(countInTimer); countInTimer = null; }
+  activeClickNodes.forEach(node => {
     try {
-      player.pauseVideo();
+      node.gain.gain.cancelScheduledValues(node.context.currentTime);
+      node.gain.gain.setValueAtTime(0, node.context.currentTime);
+      node.osc.stop();
     } catch (e) { }
+  });
+  activeClickNodes = [];
+}
+
+function playWoodClick(context, when) {
+  const osc = context.createOscillator();
+  const gain = context.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(1450, when);
+  osc.frequency.exponentialRampToValueAtTime(620, when + 0.035);
+  gain.gain.setValueAtTime(0.0001, when);
+  gain.gain.exponentialRampToValueAtTime(0.42, when + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.065);
+  osc.connect(gain); gain.connect(context.destination);
+  osc.start(when); osc.stop(when + 0.07);
+  activeClickNodes.push({ osc, gain, context });
+}
+
+async function playWithCountIn() {
+  if (!player || currentSourceType !== 'youtube') return;
+  cancelCountIn();
+  stopReverseIfOn();
+  if (!clickEnabled.checked) {
+    player.playVideo();
+    playPauseBtn.textContent = '⏸ 停止';
+    return;
+  }
+  const token = countInToken;
+  countInPending = true;
+  const bpm = Math.min(240, Math.max(40, Number(clickBpm.value) || 120));
+  const beat = 60 / bpm;
+  const delay = Math.min(5, Math.max(0, Number(clickDelay.value) || 0));
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error('Web Audio API unavailable');
+    if (!audioContext || audioContext.state === 'closed') audioContext = new AudioContextClass();
+    await audioContext.resume();
+    if (token !== countInToken || !player) return;
+    const startAt = audioContext.currentTime + 0.04;
+    for (let i = 0; i < 3; i++) playWoodClick(audioContext, startAt + beat * i);
+    countInTimer = setTimeout(() => {
+      countInTimer = null;
+      countInPending = false;
+      if (token !== countInToken || !player) return;
+      activeClickNodes = [];
+      player.playVideo();
+      playPauseBtn.textContent = '⏸ 停止';
+    }, (beat * 2 + delay + 0.04) * 1000);
+  } catch (e) {
+    console.warn('クリック音を再生できませんでした:', e);
+    if (token === countInToken && player) {
+      countInPending = false;
+      player.playVideo();
+      playPauseBtn.textContent = '⏸ 停止';
+    }
+  }
+}
+
+// ========== X公式埋め込み ==========
+function createXEmbed(url) {
+  destroyPlayer();
+  resetControls();
+  currentSourceType = 'x';
+  updateSourceControls();
+  const quote = document.createElement('blockquote');
+  quote.className = 'twitter-tweet';
+  const link = document.createElement('a');
+  link.href = url;
+  link.textContent = '投稿を読み込んでいます…';
+  quote.appendChild(link);
+  iframeBox.appendChild(quote);
+  const loadWidgets = () => {
+    if (window.twttr && window.twttr.widgets) window.twttr.widgets.load(iframeBox);
+  };
+  if (window.twttr && window.twttr.widgets) {
+    loadWidgets();
+  } else {
+    let script = document.querySelector('script[data-x-widgets]');
+    if (!script) {
+      script = document.createElement('script');
+      script.src = 'https://platform.twitter.com/widgets.js';
+      script.async = true;
+      script.charset = 'utf-8';
+      script.dataset.xWidgets = 'true';
+      script.onload = loadWidgets;
+      document.head.appendChild(script);
+    } else {
+      script.addEventListener('load', loadWidgets, { once: true });
+    }
+  }
+  sourceNotice.hidden = false;
+  sourceNotice.textContent = 'Xの公式埋め込みで表示しています。再生・停止、逆再生、速度変更、シーク、区間ループは埋め込み側の制約により本アプリから操作できません。動画内の再生ボタンを使用してください。左右反転は利用できます。';
+}
+
+function updateSourceControls() {
+  const isX = currentSourceType === 'x';
+  sourceDependentControls.forEach(control => { if (control) control.disabled = isX; });
+  if (!isX && sourceNotice) { sourceNotice.hidden = true; sourceNotice.textContent = ''; }
+  if (clickEnabled) clickEnabled.disabled = isX;
+  if (clickBpm) clickBpm.disabled = isX;
+  if (clickDelay) clickDelay.disabled = isX;
+  if (mirrorBtn) mirrorBtn.disabled = false;
+}
+
+// ========== ボタンイベント：再生・停止 ==========
+function togglePlayPause() {
+  if (currentSourceType === 'x' || !player) return;
+  const state = player.getPlayerState ? player.getPlayerState() : -1;
+  if (state === 1 || state === 3 || countInPending) {
+    cancelCountIn();
+    try { player.pauseVideo(); } catch (e) { }
     playPauseBtn.textContent = '▶ 再生';
   } else {
-    stopReverseIfOn();
-    try {
-      player.playVideo();
-    } catch (e) { }
-    playPauseBtn.textContent = '⏸ 停止';
+    playWithCountIn();
   }
 }
 
@@ -482,6 +621,7 @@ function toggleReverse() {
 reverseBtn.addEventListener('click', toggleReverse);
 
 function startReverse() {
+  cancelCountIn();
   stopReverseIfOn();
   try {
     player.pauseVideo();
@@ -553,10 +693,12 @@ function toggleMirror() {
 mirrorBtn.addEventListener('click', toggleMirror);
 
 function applyMirrorIfNeeded() {
-  const ytplayer = document.getElementById('ytplayer');
-  if (ytplayer) {
-    ytplayer.style.scale = mirrorRequested ? '-1 1' : '1';
+  if (currentSourceType === 'x') {
+    iframeBox.style.scale = mirrorRequested ? '-1 1' : '1';
+    return;
   }
+  const ytplayer = document.getElementById('ytplayer');
+  if (ytplayer) ytplayer.style.scale = mirrorRequested ? '-1 1' : '1';
 }
 
 // ========== イベント：速度制御 ==========
@@ -637,6 +779,7 @@ setBFromCurrent.addEventListener('click', () => {
 });
 
 setAB.addEventListener('click', () => {
+  if (currentSourceType === 'x') return;
   const a = parseTimeStr(pointA.value);
   const b = parseTimeStr(pointB.value);
   if (a === null || b === null || a >= b) {
@@ -648,13 +791,13 @@ setAB.addEventListener('click', () => {
   abLoopActive = true;
   updateAbLoopVisualState();
   if (player && typeof player.seekTo === 'function') {
-    try {
-      player.seekTo(A, true);
-    } catch (e) { }
+    try { player.seekTo(A, true); } catch (e) { }
+    playWithCountIn();
   }
 });
 
 clearAB.addEventListener('click', () => {
+  cancelCountIn();
   abLoopActive = false;
   A = B = null;
   updateAbLoopVisualState();
@@ -665,6 +808,7 @@ clearAB.addEventListener('click', () => {
 function onPlayerStateChange(e) {
   // 動画終了時の通常ループ処理
   if (e.data === YT.PlayerState.ENDED) {
+    cancelCountIn();
     if (loopChk.checked) {
       if (player && typeof player.seekTo === 'function') {
         try {
@@ -807,6 +951,7 @@ function renderPresets() {
     if (preset.pointA && preset.pointB) {
       detailText += ` | 区間: ${preset.pointA}-${preset.pointB}`;
     }
+    detailText += ` | クリック音: ${preset.clickEnabled ? 'ON' : 'OFF'}`;
     if (preset.timestamp) {
       detailText += ` | ${preset.timestamp}`;
     }
@@ -844,9 +989,14 @@ function renderPresets() {
 
 function loadPreset(preset) {
   urlInput.value = preset.videoUrl;
+  const xStatusId = extractXStatusId(preset.videoUrl);
   const id = extractVideoID(preset.videoUrl);
-  if (id) {
-    destroyPlayer();
+  if (xStatusId) {
+    createXEmbed(preset.videoUrl);
+    clickEnabled.checked = Boolean(preset.clickEnabled);
+    clickBpm.value = String(preset.clickBpm || 120);
+    clickDelay.value = String(preset.clickDelay ?? 0.5);
+  } else if (id) {
     createOrLoadPlayer(id, preset);
   }
 }
@@ -902,5 +1052,6 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 window.addEventListener('beforeunload', () => {
+  cancelCountIn();
   destroyPlayer();
 });
