@@ -13,6 +13,7 @@ let countInPending = false;
 let countInToken = 0;
 let audioContext = null;
 let activeClickNodes = [];
+let xWidgetsPromise = null;
 
 const STORAGE_KEY = 'youtubeFlipPresets';
 const HISTORY_KEY = 'youtubeFlipRecentVideos';
@@ -547,6 +548,42 @@ async function playWithCountIn() {
 }
 
 // ========== X公式埋め込み ==========
+function loadXWidgets() {
+  if (window.twttr && window.twttr.widgets) return Promise.resolve(window.twttr);
+  if (xWidgetsPromise) return xWidgetsPromise;
+
+  xWidgetsPromise = new Promise((resolve, reject) => {
+    let script = document.querySelector('script[data-x-widgets]');
+    if (!script) {
+      script = document.createElement('script');
+      script.src = 'https://platform.x.com/widgets.js';
+      script.async = true;
+      script.charset = 'utf-8';
+      script.dataset.xWidgets = 'true';
+    }
+
+    const onLoad = () => {
+      script.dataset.loaded = 'true';
+      if (window.twttr && window.twttr.widgets) resolve(window.twttr);
+      else reject(new Error('X widgets.js loaded without the widgets API'));
+    };
+    const onError = () => reject(new Error('X widgets.js network load failed'));
+
+    if (script.dataset.loaded === 'true') {
+      onLoad();
+      return;
+    }
+    script.addEventListener('load', onLoad, { once: true });
+    script.addEventListener('error', onError, { once: true });
+    if (!script.isConnected) document.head.appendChild(script);
+  }).catch(error => {
+    xWidgetsPromise = null;
+    throw error;
+  });
+
+  return xWidgetsPromise;
+}
+
 function createXEmbed(url) {
   destroyPlayer();
   resetControls();
@@ -559,25 +596,18 @@ function createXEmbed(url) {
   link.textContent = '投稿を読み込んでいます…';
   quote.appendChild(link);
   iframeBox.appendChild(quote);
-  const loadWidgets = () => {
-    if (window.twttr && window.twttr.widgets) window.twttr.widgets.load(iframeBox);
-  };
-  if (window.twttr && window.twttr.widgets) {
-    loadWidgets();
-  } else {
-    let script = document.querySelector('script[data-x-widgets]');
-    if (!script) {
-      script = document.createElement('script');
-      script.src = 'https://platform.twitter.com/widgets.js';
-      script.async = true;
-      script.charset = 'utf-8';
-      script.dataset.xWidgets = 'true';
-      script.onload = loadWidgets;
-      document.head.appendChild(script);
-    } else {
-      script.addEventListener('load', loadWidgets, { once: true });
-    }
-  }
+  loadXWidgets()
+    .then(twttr => {
+      if (currentSourceType === 'x' && iframeBox.contains(quote)) {
+        twttr.widgets.load(iframeBox);
+      }
+    })
+    .catch(error => {
+      console.warn('X公式埋め込みを読み込めませんでした:', error);
+      if (currentSourceType === 'x' && iframeBox.contains(quote)) {
+        sourceNotice.textContent = 'X公式埋め込みを読み込めませんでした。投稿が公開状態か、ネットワークやブラウザの追跡防止設定をご確認ください。投稿を開く: ' + url;
+      }
+    });
   sourceNotice.hidden = false;
   sourceNotice.textContent = 'Xの公式埋め込みで表示しています。再生・停止、逆再生、速度変更、シーク、区間ループは埋め込み側の制約により本アプリから操作できません。動画内の再生ボタンを使用してください。左右反転は利用できます。';
 }
@@ -1000,6 +1030,9 @@ function loadPreset(preset) {
     clickEnabled.checked = Boolean(preset.clickEnabled);
     clickBpm.value = String(preset.clickBpm || 120);
     clickDelay.value = String(preset.clickDelay ?? 0.5);
+    mirrorRequested = Boolean(preset.mirror);
+    mirrorBtn.classList.toggle('mirror-active', mirrorRequested);
+    applyMirrorIfNeeded();
   } else if (id) {
     createOrLoadPlayer(id, preset);
   }
