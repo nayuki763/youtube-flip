@@ -479,157 +479,16 @@ if (urlClearBtn) {
 
 unloadBtn.addEventListener('click', destroyPlayer);
 
-// ========== Web Audio API カウントイン ==========
-function cancelCountIn() {
-  countInToken++;
-  countInPending = false;
-  playRequestPending = false;
-  if (countInTimer !== null) { clearTimeout(countInTimer); countInTimer = null; }
-  activeClickNodes.forEach(node => {
-    try {
-      node.gain.gain.cancelScheduledValues(node.context.currentTime);
-      node.gain.gain.setValueAtTime(0, node.context.currentTime);
-      node.osc.stop();
-    } catch (e) { }
-  });
-  activeClickNodes = [];
-}
-
-function playWoodClick(context, when) {
-  const osc = context.createOscillator();
-  const gain = context.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(1450, when);
-  osc.frequency.exponentialRampToValueAtTime(620, when + 0.035);
-  gain.gain.setValueAtTime(0.0001, when);
-  gain.gain.exponentialRampToValueAtTime(0.42, when + 0.002);
-  gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.065);
-  osc.connect(gain); gain.connect(context.destination);
-  const node = { osc, gain, context };
-  osc.onended = () => {
-    activeClickNodes = activeClickNodes.filter(active => active.osc !== osc);
-  };
-  osc.start(when); osc.stop(when + 0.07);
-  activeClickNodes.push(node);
-}
-
-async function playWithCountIn() {
-  if (!player || currentSourceType !== 'youtube') return;
-  cancelCountIn();
-  stopReverseIfOn();
-  if (!clickEnabled.checked) {
-    playRequestPending = true;
-    player.playVideo();
-    playPauseBtn.textContent = '⏸ 停止';
-    return;
-  }
-  const token = countInToken;
-  countInPending = true;
-  const bpm = Math.min(240, Math.max(40, Number(clickBpm.value) || 120));
-  const beat = 60 / bpm;
-  const delay = Math.min(5, Math.max(0, Number(clickDelay.value) || 0));
-  try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) throw new Error('Web Audio API unavailable');
-    if (!audioContext || audioContext.state === 'closed') audioContext = new AudioContextClass();
-    await audioContext.resume();
-    if (token !== countInToken || !player) return;
-    const startAt = audioContext.currentTime + 0.04;
-    for (let i = 0; i < 3; i++) playWoodClick(audioContext, startAt + beat * i);
-    countInTimer = setTimeout(() => {
-      countInTimer = null;
-      countInPending = false;
-      if (token !== countInToken || !player) return;
-      playRequestPending = true;
-      player.playVideo();
-      playPauseBtn.textContent = '⏸ 停止';
-    }, (beat * 2 + delay + 0.04) * 1000);
-  } catch (e) {
-    console.warn('クリック音を再生できませんでした:', e);
-    if (token === countInToken && player) {
-      countInPending = false;
-      playRequestPending = true;
-      player.playVideo();
-      playPauseBtn.textContent = '⏸ 停止';
-    }
-  }
-}
-
-// ========== X公式埋め込み ==========
-function loadXWidgets() {
-  if (window.twttr && window.twttr.widgets) return Promise.resolve(window.twttr);
-  if (xWidgetsPromise) return xWidgetsPromise;
-
-  xWidgetsPromise = new Promise((resolve, reject) => {
-    let script = document.querySelector('script[data-x-widgets]');
-    if (!script) {
-      script = document.createElement('script');
-      script.src = 'https://platform.x.com/widgets.js';
-      script.async = true;
-      script.charset = 'utf-8';
-      script.dataset.xWidgets = 'true';
-    }
-
-    const onLoad = () => {
-      script.dataset.loaded = 'true';
-      if (window.twttr && window.twttr.widgets) resolve(window.twttr);
-      else reject(new Error('X widgets.js loaded without the widgets API'));
-    };
-    const onError = () => reject(new Error('X widgets.js network load failed'));
-
-    if (script.dataset.loaded === 'true') {
-      onLoad();
-      return;
-    }
-    script.addEventListener('load', onLoad, { once: true });
-    script.addEventListener('error', onError, { once: true });
-    if (!script.isConnected) document.head.appendChild(script);
-  }).catch(error => {
-    xWidgetsPromise = null;
-    throw error;
-  });
-
-  return xWidgetsPromise;
-}
-
-function createXEmbed(url) {
-  destroyPlayer();
-  resetControls();
-  currentSourceType = 'x';
-  updateSourceControls();
-  const quote = document.createElement('blockquote');
-  quote.className = 'twitter-tweet';
-  const link = document.createElement('a');
-  link.href = url;
-  link.textContent = '投稿を読み込んでいます…';
-  quote.appendChild(link);
-  iframeBox.appendChild(quote);
-  loadXWidgets()
-    .then(twttr => {
-      if (currentSourceType === 'x' && iframeBox.contains(quote)) {
-        twttr.widgets.load(iframeBox);
-      }
-    })
-    .catch(error => {
-      console.warn('X公式埋め込みを読み込めませんでした:', error);
-      if (currentSourceType === 'x' && iframeBox.contains(quote)) {
-        sourceNotice.textContent = 'X公式埋め込みを読み込めませんでした。投稿が公開状態か、ネットワークやブラウザの追跡防止設定をご確認ください。投稿を開く: ' + url;
-      }
-    });
-  sourceNotice.hidden = false;
-  sourceNotice.textContent = 'Xの公式埋め込みで表示しています。再生・停止、逆再生、速度変更、シーク、通常ループ、区間ループ、クリック音は埋め込み側の制約により本アプリから操作できません。動画内の再生ボタンを使用してください。左右反転は利用できます。';
-}
-
-function updateSourceControls() {
-  const isX = currentSourceType === 'x';
-  sourceDependentControls.forEach(control => { if (control) control.disabled = isX; });
-  if (!isX && sourceNotice) { sourceNotice.hidden = true; sourceNotice.textContent = ''; }
-  if (clickEnabled) clickEnabled.disabled = isX;
-  if (clickBpm) clickBpm.disabled = isX;
-  if (clickDelay) clickDelay.disabled = isX;
-  if (mirrorBtn) mirrorBtn.disabled = false;
-}
-
+// ========== Web Audio API 拍子木カウントイン ==========
+let clickTargetPosition=null,clickTargetArmed=false,lastObservedPlaybackTime=null,audioMaster=null,audioCompressor=null;
+function ensureAudioGraph(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio API unavailable');if(!audioContext||audioContext.state==='closed')audioContext=new AC();if(audioMaster&&audioMaster.context===audioContext)return audioContext;audioCompressor=audioContext.createDynamicsCompressor();audioCompressor.threshold.value=-18;audioCompressor.knee.value=16;audioCompressor.ratio.value=5;audioCompressor.attack.value=.003;audioCompressor.release.value=.18;audioMaster=audioContext.createGain();audioMaster.gain.value=.42;audioMaster.connect(audioCompressor);audioCompressor.connect(audioContext.destination);audioMaster.context=audioContext;return audioContext;}
+function cancelCountIn(){countInToken++;countInPending=false;playRequestPending=false;clickTargetArmed=false;clickTargetPosition=null;lastObservedPlaybackTime=null;if(countInTimer!==null){clearTimeout(countInTimer);countInTimer=null;}activeClickNodes.forEach(n=>{n.gains.forEach(g=>{try{g.gain.cancelScheduledValues(n.context.currentTime);g.gain.setValueAtTime(0,n.context.currentTime);}catch(e){}});n.sources.forEach(src=>{try{src.stop();}catch(e){}});});activeClickNodes=[];}
+function playWoodClick(ctx,when){const n={context:ctx,sources:[],gains:[]};const env=(peak,dur)=>{const g=ctx.createGain();g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(peak,when+.0015);g.gain.exponentialRampToValueAtTime(.0001,when+dur);g.connect(audioMaster);n.gains.push(g);return g;};const buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.045),ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.5);const noise=ctx.createBufferSource();noise.buffer=buf;const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=1850;filter.Q.value=.85;noise.connect(filter);filter.connect(env(.22,.038));n.sources.push(noise);[[820,.24,.105],[1320,.16,.085],[1970,.095,.06],[2670,.045,.042]].forEach(([hz,peak,dur])=>{const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(hz,when);o.connect(env(peak,dur));n.sources.push(o);});let ended=0;n.sources.forEach(src=>{src.onended=()=>{if(++ended===n.sources.length)activeClickNodes=activeClickNodes.filter(x=>x!==n);};src.start(when);src.stop(when+.16);});activeClickNodes.push(n);}
+async function getAudioReady(){const c=ensureAudioGraph();if(c.state!=='running')await c.resume();return c;}
+function schedulePreviewClicks(){cancelCountIn();const token=countInToken;getAudioReady().then(c=>{if(token!==countInToken)return;const start=c.currentTime+.05,beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120));for(let i=0;i<3;i++)playWoodClick(c,start+beat*i);}).catch(e=>console.warn('試聴に失敗しました',e));}
+clickPreviewBtn.addEventListener('click',schedulePreviewClicks);
+async function playWithCountIn(){if(!player)return;cancelCountIn();stopReverseIfOn();if(!clickEnabled.checked){playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';return;}const token=countInToken;countInPending=true;const beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120)),pos=Math.max(-10,Math.min(120,Number(clickPosition.value)||0));try{const c=await getAudioReady();if(token!==countInToken||!player)return;const start=c.currentTime+.06;if(pos<0||pos<beat*2){for(let i=0;i<3;i++)playWoodClick(c,start+beat*i);const wait=Math.max(0,beat*2-pos);countInTimer=setTimeout(()=>{countInTimer=null;countInPending=false;if(token!==countInToken||!player)return;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';if(pos>=0){clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=false;}},wait*1000);}else{clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=true;lastObservedPlaybackTime=null;countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}catch(e){console.warn('クリック音を再生できませんでした',e);if(token===countInToken&&player){countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}}
+function monitorClickPosition(cur,rate,playing){if(!clickEnabled.checked||clickTargetPosition==null)return;const beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120)),trigger=clickTargetPosition-2*beat*rate;if(cur<trigger-.15)clickTargetArmed=true;if(!playing){lastObservedPlaybackTime=cur;return;}if(lastObservedPlaybackTime==null){lastObservedPlaybackTime=cur;return;}const prev=lastObservedPlaybackTime,jump=cur-prev;lastObservedPlaybackTime=cur;if(jump>Math.max(.9,rate*.75)){if(cur>=trigger)clickTargetArmed=false;return;}if(!clickTargetArmed||!(prev<trigger&&cur>=trigger)||cur>=clickTargetPosition)return;clickTargetArmed=false;getAudioReady().then(c=>{const t=c.currentTime+Math.max(0,(trigger-cur)/rate);for(let i=0;i<3;i++)playWoodClick(c,t+beat*i);}).catch(e=>console.warn(e));}
 // ========== ボタンイベント：再生・停止 ==========
 function togglePlayPause() {
   if (currentSourceType === 'x' || !player) return;
@@ -782,13 +641,13 @@ function startPoll() {
     if (!player || typeof player.getDuration !== 'function') return;
     const dur = player.getDuration() || 0;
     const cur = player.getCurrentTime ? player.getCurrentTime() : 0;
+    const state=player.getPlayerState?player.getPlayerState():-1,rate=player.getPlaybackRate?player.getPlaybackRate():1;
+    monitorClickPosition(cur,rate||1,state===YT.PlayerState.PLAYING);
     if (dur > 0) posSlider.value = (cur / dur) * 100;
     updateTimeLabel(cur, dur);
     // A-Bループ監視
     if (abLoopActive && A != null && B != null && cur > B) {
-      try {
-        player.seekTo(A, true);
-      } catch (e) { }
+      try { player.seekTo(A,true); if(clickEnabled.checked&&Number(clickPosition.value)>=0){clickTargetPosition=A+Number(clickPosition.value);clickTargetArmed=true;lastObservedPlaybackTime=null;} } catch(e){}
     }
   }, 250);
 }
@@ -828,6 +687,7 @@ setAB.addEventListener('click', () => {
   A = a;
   B = b;
   abLoopActive = true;
+  clickTargetPosition=null;clickTargetArmed=false;
   updateAbLoopVisualState();
   if (player && typeof player.seekTo === 'function') {
     try {
@@ -842,6 +702,7 @@ clearAB.addEventListener('click', () => {
   cancelCountIn();
   abLoopActive = false;
   A = B = null;
+  clickTargetPosition=null;clickTargetArmed=false;
   updateAbLoopVisualState();
 });
 
