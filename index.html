@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="YouTube動画の左右反転、速度変更、ループ・区間ループ、拍子木風クリック音に対応した動画プレーヤー。">
-  <meta name="keywords" content="YouTube, 左右反転, 動画再生, 再生速度, ループ再生, 区間ループ, クリック音">
+  <meta name="description" content="YouTube動画の左右反転、速度変更、ループ・区間ループ、カウントイン（合図音）に対応した動画プレーヤー。">
+  <meta name="keywords" content="YouTube, 左右反転, 動画再生, 再生速度, ループ再生, 区間ループ, カウントイン, 合図音">
   <meta name="robots" content="index, follow">
   <title>YouTube Flip Player</title>
   <link rel="stylesheet" href="style.css">
@@ -75,9 +75,9 @@
       <button id="clearAB">区間ループ解除</button>
     </div>
 
-    <!-- クリック音（カウントイン） -->
+    <!-- カウントイン（合図音） -->
     <div class="controls click-controls">
-      <strong>クリック音（拍子木カウントイン）</strong>
+      <strong>カウントイン（合図音）</strong>
       <label class="small click-toggle-label">ON <input id="clickEnabled" type="checkbox" /></label>
       <label class="small">BPM: <input id="clickBpm" type="number" min="40" max="240" step="1" value="120" /></label>
       <label class="small click-position-label">3音目の位置: <input id="clickPosition" type="number" min="-10" max="120" step="0.1" value="-0.5" /> 秒</label>
