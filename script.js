@@ -1,7 +1,5 @@
 // ========== 状態変数 ==========
 let player = null;
-let reverseRafId = null;
-let reverseState = null;
 let pollTimer = null;
 let abLoopActive = false;
 let abLoopRestartPending = false;
@@ -23,7 +21,6 @@ let historyBlurTimer = null;
 let draggingPresetIndex = null;
 let dragArmed = false;
 
-const REVERSE_SEEK_FPS = 30;
 
 // ========== DOM 要素の参照 ==========
 const urlInput = document.getElementById('urlInput');
@@ -33,7 +30,6 @@ const unloadBtn = document.getElementById('unloadBtn');
 const historySuggestions = document.getElementById('historySuggestions');
 const iframeBox = document.getElementById('iframeBox');
 const playPauseBtn = document.getElementById('playPauseBtn');
-const reverseBtn = document.getElementById('reverseBtn');
 const mirrorBtn = document.getElementById('mirrorBtn');
 const loopChk = document.getElementById('loopChk');
 const speedSelect = document.getElementById('speedSelect');
@@ -382,7 +378,7 @@ function createOrLoadPlayer(videoId, preset = null) {
  */
 function destroyPlayer() {
   cancelCountIn();
-  stopReverseIfOn();
+  
   if (pollTimer) {
     clearInterval(pollTimer);
     pollTimer = null;
@@ -471,7 +467,7 @@ function playWoodClick(ctx,when){const n={context:ctx,sources:[],gains:[]};const
 async function getAudioReady(){const c=ensureAudioGraph();if(c.state!=='running')await c.resume();return c;}
 function schedulePreviewClicks(){cancelCountIn();const token=countInToken;getAudioReady().then(c=>{if(token!==countInToken)return;const start=c.currentTime+.05,beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120));for(let i=0;i<3;i++)playWoodClick(c,start+beat*i);}).catch(e=>console.warn('試聴に失敗しました',e));}
 clickPreviewBtn.addEventListener('click',schedulePreviewClicks);
-async function playWithCountIn(){if(!player)return;cancelCountIn();stopReverseIfOn();if(!clickEnabled.checked){playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';return;}const token=countInToken;countInPending=true;const beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120)),pos=Math.max(-10,Math.min(120,Number(clickPosition.value)||0));try{const c=await getAudioReady();if(token!==countInToken||!player)return;const start=c.currentTime+.06;if(pos<0||pos<beat*2){for(let i=0;i<3;i++)playWoodClick(c,start+beat*i);const wait=Math.max(0,beat*2-pos);countInTimer=setTimeout(()=>{countInTimer=null;countInPending=false;if(token!==countInToken||!player)return;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';if(pos>=0){clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=false;}},wait*1000);}else{clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=true;lastObservedPlaybackTime=null;countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}catch(e){console.warn('クリック音を再生できませんでした',e);if(token===countInToken&&player){countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}}
+async function playWithCountIn(){if(!player)return;cancelCountIn();if(!clickEnabled.checked){playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';return;}const token=countInToken;countInPending=true;const beat=60/Math.min(240,Math.max(40,Number(clickBpm.value)||120)),pos=Math.max(-10,Math.min(120,Number(clickPosition.value)||0));try{const c=await getAudioReady();if(token!==countInToken||!player)return;const start=c.currentTime+.06;if(pos<0||pos<beat*2){for(let i=0;i<3;i++)playWoodClick(c,start+beat*i);const wait=Math.max(0,beat*2-pos);countInTimer=setTimeout(()=>{countInTimer=null;countInPending=false;if(token!==countInToken||!player)return;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';if(pos>=0){clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=false;}},wait*1000);}else{clickTargetPosition=(abLoopActive&&A!=null?A:0)+pos;clickTargetArmed=true;lastObservedPlaybackTime=null;countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}catch(e){console.warn('クリック音を再生できませんでした',e);if(token===countInToken&&player){countInPending=false;playRequestPending=true;player.playVideo();playPauseBtn.textContent='⏸ 停止';}}}
 function monitorClickPosition(cur, rate, playing) {
   if (!clickEnabled.checked || clickTargetPosition == null) return;
   const beat = 60 / Math.min(240, Math.max(40, Number(clickBpm.value) || 120));
@@ -539,81 +535,35 @@ function togglePlayPause() {
 }
 
 playPauseBtn.addEventListener('click', togglePlayPause);
+ 
+// ========== ボタンイベント：最初から再生 ==========
+function restartFromBeginning() {
+  if (!player || typeof player.seekTo !== 'function') return;
 
-// ========== ボタンイベント：逆再生 ==========
-
-function toggleReverse() {
-  if (!player) return;
-  if (reverseRafId !== null) {
-    stopReverseIfOn();
-    return;
-  }
-  startReverse();
-}
-
-reverseBtn.addEventListener('click', toggleReverse);
-
-function startReverse() {
+  // A-Bループを解除し、クリック音の基準を動画先頭に戻す。
   cancelCountIn();
-  stopReverseIfOn();
+  abLoopActive = false;
+  abLoopRestartPending = false;
+  A = B = null;
+  pointA.value = '';
+  pointB.value = '';
+  clickTargetPosition = null;
+  clickTargetArmed = false;
+  updateAbLoopVisualState();
+
   try {
     player.pauseVideo();
-  } catch (e) { }
-
-  let startTime = 0;
-  try {
-    startTime = player.getCurrentTime();
+    player.seekTo(0, true);
   } catch (e) {
-    startTime = 0;
+    return;
   }
-
-  reverseState = {
-    virtualTime: Math.max(0, startTime),
-    lastFrameTs: 0,
-    lastSeekTs: 0
-  };
-
-  const reverseSpeed = Math.max(0.5, parseFloat(speedSelect.value) || 1);
-  const minSeekIntervalMs = 1000 / REVERSE_SEEK_FPS;
-
-  function reverseFrame(ts) {
-    if (!player || reverseState === null) return;
-
-    if (!reverseState.lastFrameTs) {
-      reverseState.lastFrameTs = ts;
-      reverseState.lastSeekTs = ts;
-    }
-
-    const elapsed = Math.min(0.08, Math.max(0, (ts - reverseState.lastFrameTs) / 1000));
-    reverseState.lastFrameTs = ts;
-    reverseState.virtualTime = Math.max(0, reverseState.virtualTime - elapsed * reverseSpeed);
-
-    if (ts - reverseState.lastSeekTs >= minSeekIntervalMs || reverseState.virtualTime === 0) {
-      try {
-        // allowSeekAhead=false でネットワーク再バッファを抑え、逆再生時の体感を改善
-        player.seekTo(reverseState.virtualTime, false);
-      } catch (e) { }
-      reverseState.lastSeekTs = ts;
-    }
-
-    if (reverseState.virtualTime <= 0) {
-      stopReverseIfOn();
-      return;
-    }
-
-    reverseRafId = requestAnimationFrame(reverseFrame);
-  }
-
-  reverseRafId = requestAnimationFrame(reverseFrame);
+  playPauseBtn.textContent = '▶ 再生';
+  playWithCountIn();
 }
 
-function stopReverseIfOn() {
-  if (reverseRafId !== null) {
-    cancelAnimationFrame(reverseRafId);
-    reverseRafId = null;
-  }
-  reverseState = null;
-}
+const restartBtn = document.getElementById('restartBtn');
+if (restartBtn) restartBtn.addEventListener('click', restartFromBeginning);
+
 
 // ========== ボタンイベント：鏡像反転 ==========
 
@@ -807,7 +757,7 @@ function onPlayerStateChange(e) {
         } catch (e) { }
       }
     } else {
-      stopReverseIfOn();
+      
       playPauseBtn.textContent = '▶ 再生';
     }
   }
@@ -1007,7 +957,6 @@ document.addEventListener('keydown', (e) => {
 
   if (key === 'r') {
     e.preventDefault();
-    toggleReverse();
     return;
   }
 
