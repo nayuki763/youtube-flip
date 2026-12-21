@@ -35,7 +35,7 @@
     </div>
 
     <!-- メインコントロール -->
-    <div class="controls">
+    <div class="controls main-controls">
       <button id="playPauseBtn">▶ 再生</button>
       <button id="reverseBtn">⏪ 逆再生</button>
       <button id="mirrorBtn">💫 左右反転</button>
@@ -60,14 +60,14 @@
     <p class="shortcut-hint">ショートカット: Space:再生/停止, R:逆再生, F:左右反転, A:速度ダウン, D:速度アップ</p>
 
     <!-- A-B 区間ループコントロール -->
-    <div class="controls">
-      <label class="small">
-        始まり:
+    <div class="controls ab-loop-controls">
+      <label class="small ab-point-control">
+        <span>始まり:</span>
         <input id="pointA" type="text" placeholder="0:00" style="width: 35px;" />
         <button id="setAFromCurrent" title="現在の再生位置を始まりに設定">↩</button>
       </label>
-      <label class="small">
-        終わり:
+      <label class="small ab-point-control">
+        <span>終わり:</span>
         <input id="pointB" type="text" placeholder="0:00" style="width: 35px;" />
         <button id="setBFromCurrent" title="現在の再生位置を終わりに設定">↩</button>
       </label>
@@ -86,7 +86,7 @@
     </div>
 
     <!-- プリセット管理 -->
-    <div class="controls section-divider">
+    <div class="controls section-divider preset-controls">
       <label class="small">
         設定名:
         <input id="presetName" type="text" placeholder="設定の名前を入力" style="width: 150px;" />
