@@ -1262,3 +1262,14 @@ button:disabled, input:disabled, select:disabled { opacity: .45; cursor: not-all
     text-wrap: pretty;
   }
 }
+
+
+/* Keep the three primary playback controls aligned on narrow screens. */
+@media (max-width: 430px) {
+  .main-controls > button {
+    white-space: nowrap;
+    padding: 8px 2px;
+    font-size: .68rem;
+    letter-spacing: -.04em;
+  }
+}
