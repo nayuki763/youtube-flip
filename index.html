@@ -80,9 +80,9 @@
       <strong>クリック音（拍子木カウントイン）</strong>
       <label class="small click-toggle-label">ON <input id="clickEnabled" type="checkbox" /></label>
       <label class="small">BPM: <input id="clickBpm" type="number" min="40" max="240" step="1" value="120" /></label>
-      <label class="small">3音目の位置: <input id="clickPosition" type="number" min="-10" max="120" step="0.1" value="-0.5" /> 秒</label>
+      <label class="small click-position-label">3音目の位置: <input id="clickPosition" type="number" min="-10" max="120" step="0.1" value="-0.5" /> 秒</label>
       <button id="clickPreviewBtn" type="button">試聴</button>
-      <span class="small click-help">動画開始を基準に、-0.5秒＝開始前／0秒＝開始と同時／10秒＝開始10秒後。1音目・2音目は1拍ずつ前に鳴ります。</span>
+      <span class="small click-help">動画開始からの位置：-0.5秒＝開始前、0秒＝同時、10秒＝10秒後。1・2音目は各1拍前です。</span>
     </div>
 
     <!-- プリセット管理 -->
