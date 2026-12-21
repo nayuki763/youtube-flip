@@ -4,6 +4,7 @@ let reverseRafId = null;
 let reverseState = null;
 let pollTimer = null;
 let abLoopActive = false;
+let abLoopRestartPending = false;
 let A = null;
 let B = null;
 let mirrorRequested = false;
@@ -312,6 +313,7 @@ function resetControls() {
   loopChk.checked = false;
 
   abLoopActive = false;
+  abLoopRestartPending = false;
   A = null;
   B = null;
   pointA.value = "";
@@ -623,11 +625,61 @@ function startPoll() {
     monitorClickPosition(cur,rate||1,state===YT.PlayerState.PLAYING);
     if (dur > 0) posSlider.value = (cur / dur) * 100;
     updateTimeLabel(cur, dur);
-    // A-Bループ監視
-    if (abLoopActive && A != null && B != null && cur > B) {
-      try { player.seekTo(A,true); if(clickEnabled.checked&&Number(clickPosition.value)>=0){clickTargetPosition=A+Number(clickPosition.value);clickTargetArmed=true;lastObservedPlaybackTime=null;} } catch(e){}
+    // A-Bループ監視。周回ごとにA点基準でクリック音の位置を作り直す。
+    if (abLoopActive && A != null && B != null && cur > B && !abLoopRestartPending) {
+      restartAbLoop();
     }
   }, 250);
+}
+
+async function restartAbLoop() {
+  if (!player || !abLoopActive || A == null || abLoopRestartPending) return;
+  abLoopRestartPending = true;
+  player.pauseVideo();
+
+  if (!clickEnabled.checked) {
+    player.seekTo(A, true);
+    player.playVideo();
+    abLoopRestartPending = false;
+    return;
+  }
+
+  cancelCountIn();
+  const token = countInToken;
+  const beat = 60 / Math.min(240, Math.max(40, Number(clickBpm.value) || 120));
+  const position = Math.max(-10, Math.min(120, Number(clickPosition.value) || 0));
+
+  try {
+    if (position < 0 || position < beat * 2) {
+      const context = await getAudioReady();
+      if (token !== countInToken || !abLoopActive || !player) return;
+      const firstClickAt = context.currentTime + 0.06;
+      for (let i = 0; i < 3; i++) playWoodClick(context, firstClickAt + beat * i);
+      countInPending = true;
+      countInTimer = setTimeout(() => {
+        countInTimer = null;
+        countInPending = false;
+        if (token !== countInToken || !abLoopActive || !player) return;
+        player.seekTo(A, true);
+        player.playVideo();
+        abLoopRestartPending = false;
+      }, Math.max(0, beat * 2 - position) * 1000);
+    } else {
+      clickTargetPosition = A + position;
+      clickTargetArmed = true;
+      lastObservedPlaybackTime = null;
+      player.seekTo(A, true);
+      player.playVideo();
+      abLoopRestartPending = false;
+    }
+  } catch (error) {
+    console.warn('A-Bループのクリック音を再生できませんでした:', error);
+    if (token === countInToken && player && abLoopActive) {
+      player.seekTo(A, true);
+      player.playVideo();
+      abLoopRestartPending = false;
+    }
+  }
 }
 
 function updateTimeLabel(cur, dur) {
@@ -679,6 +731,7 @@ setAB.addEventListener('click', () => {
 clearAB.addEventListener('click', () => {
   cancelCountIn();
   abLoopActive = false;
+  abLoopRestartPending = false;
   A = B = null;
   clickTargetPosition=null;clickTargetArmed=false;
   updateAbLoopVisualState();
