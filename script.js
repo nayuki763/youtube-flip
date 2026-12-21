@@ -716,6 +716,7 @@ speedSelect.addEventListener('change', () => {
 });
 
 function adjustSpeedByStep(delta) {
+  if (currentSourceType === 'x') return;
   const currentIndex = speedSelect.selectedIndex;
   if (currentIndex < 0) return;
   const nextIndex = Math.max(0, Math.min(speedSelect.options.length - 1, currentIndex + delta));
